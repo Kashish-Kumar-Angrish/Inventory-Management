@@ -8,10 +8,34 @@ const registerUser = async (req, res) => {
 
         const { name, email, password } = req.body;
 
-        if (!name || !email || !password) {
-            return res.status(401).json({
+        if (typeof name !== 'string' || typeof email !== 'string' || !password) {
+            return res.status(400).json({
                 status: false,
                 message: "all fields are required"
+            });
+        }
+
+        const normalizedName = name.trim();
+        const normalizedEmail = email.trim().toLowerCase();
+
+        if (normalizedName.length < 2 || normalizedName.length > 100) {
+            return res.status(400).json({
+                status: false,
+                message: "Please enter a valid name (2 to 100 characters)"
+            });
+        }
+
+        if (/[@#$%^&*]/.test(normalizedName) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedName)) {
+            return res.status(400).json({
+                status: false,
+                message: "Please enter a valid name without @, #, $, %, ^, &, or *"
+            });
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({
+                status: false,
+                message: "Please enter a valid email address"
             });
         }
 
@@ -22,7 +46,7 @@ const registerUser = async (req, res) => {
             });
         }
 
-        const existingUser = await userModel.findOne({ email });
+        const existingUser = await userModel.findOne({ email: normalizedEmail });
         if (existingUser) {
             return res.status(400).json({
                 status: false,
@@ -32,8 +56,8 @@ const registerUser = async (req, res) => {
 
         const hashedPassword = await bcryptjs.hash(password, 10);
         const user = await userModel.create({
-            name,
-            email,
+            name: normalizedName,
+            email: normalizedEmail,
             password: hashedPassword
         })
 
@@ -63,11 +87,20 @@ const loginUser = async (req, res) => {
     const { email, password } = req.body;
 
     try {
-        if (!email || !password) {
+        if (typeof email !== 'string' || !password) {
             return res.status(400).json({
                 status: false,
                 message: "all fields are required"
             })
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({
+                status: false,
+                message: "Please enter a valid email address"
+            });
         }
 
         if (typeof password !== 'string') {
@@ -77,7 +110,7 @@ const loginUser = async (req, res) => {
             });
         }
 
-        const userAlreadyExists = await userModel.findOne({email});
+        const userAlreadyExists = await userModel.findOne({email: normalizedEmail});
 
         if(!userAlreadyExists){
             return res.status(404).json({

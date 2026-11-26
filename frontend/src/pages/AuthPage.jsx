@@ -16,11 +16,28 @@ function AuthPage({ onAuthenticated }) {
     setIsSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") || "").trim().toLowerCase();
+    const name = isRegister ? String(formData.get("name") || "").trim() : "";
+
+    if (isRegister) {
+      if (name.length < 2 || name.length > 100) {
+        setError("Please enter a valid name (2 to 100 characters).");
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (/[@#$%^&*]/.test(name) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name)) {
+        setError("Please enter your name as per your documents.");
+        setIsSubmitting(false);
+        return;
+      }
+    }
+
     const payload = {
-      email: formData.get("email"),
-      password: formData.get("password"),
+      email,
+      password: String(formData.get("password") || ""),
     };
-    if (isRegister) payload.name = formData.get("name");
+    if (isRegister) payload.name = name;
 
     try {
       const result = await apiRequest(`/api/user/${isRegister ? "register" : "login"}`, {
@@ -97,7 +114,7 @@ function AuthPage({ onAuthenticated }) {
             {isRegister && (
               <label className="field-label">
                 Your name
-                <input name="name" type="text" placeholder="e.g. Alex Morgan" autoComplete="name" required />
+                <input name="name" type="text" placeholder="e.g. Alex Morgan" autoComplete="name" minLength={2} maxLength={100} pattern="[^@#$%^&*]+" title="Enter a valid name" required />
               </label>
             )}
             <label className="field-label">
