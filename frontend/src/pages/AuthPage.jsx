@@ -1,7 +1,6 @@
 import { useState } from "react";
 import Icon from "../component/Icon";
-
-const API_URL = import.meta.env.VITE_API_URL || "/api/user";
+import { apiRequest } from "../api";
 
 function AuthPage({ onAuthenticated }) {
   const [mode, setMode] = useState("login");
@@ -24,14 +23,12 @@ function AuthPage({ onAuthenticated }) {
     if (isRegister) payload.name = formData.get("name");
 
     try {
-      const response = await fetch(`${API_URL}/${isRegister ? "register" : "login"}`, {
+      const result = await apiRequest(`/api/user/${isRegister ? "register" : "login"}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = await response.json();
 
-      if (!response.ok || !result.data?.token) {
+      if (!result.data?.token) {
         throw new Error(result.message || "We couldn't sign you in. Please try again.");
       }
 

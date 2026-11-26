@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { apiRequest } from "./api";
 import Navbar from "./component/Navbar";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
@@ -7,15 +8,6 @@ import Orders from "./pages/Orders";
 import Products from "./pages/Products";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
-
-const initialProducts = [
-  { id: 1, productName: "Studio Headphones", category: "electronics", price: 89.99, quantity: 42, sku: "EL-2048", color: "violet" },
-  { id: 2, productName: "Ceramic Pour-over Set", category: "stationery", price: 34.5, quantity: 8, sku: "HM-1082", color: "orange" },
-  { id: 3, productName: "Everyday Backpack", category: "clothing", price: 64, quantity: 26, sku: "CL-3091", color: "blue" },
-  { id: 4, productName: "Organic Matcha Powder", category: "grocery", price: 22.95, quantity: 5, sku: "GR-4410", color: "green" },
-  { id: 5, productName: "Wireless Charging Stand", category: "electronics", price: 49, quantity: 31, sku: "EL-2053", color: "pink" },
-  { id: 6, productName: "Linen Desk Planner", category: "stationery", price: 18, quantity: 14, sku: "ST-7721", color: "yellow" },
-];
 
 function readStoredValue(key, fallback) {
   try {
@@ -28,7 +20,9 @@ function readStoredValue(key, fallback) {
 
 function App() {
   const [user, setUser] = useState(() => readStoredValue("stockroom-user", null));
-  const [products, setProducts] = useState(() => readStoredValue("stockroom-products", initialProducts));
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(false);
+  const [productsError, setProductsError] = useState("");
 
   useEffect(() => {
     if (user) localStorage.setItem("stockroom-user", JSON.stringify(user));
@@ -36,8 +30,30 @@ function App() {
   }, [user]);
 
   useEffect(() => {
-    localStorage.setItem("stockroom-products", JSON.stringify(products));
-  }, [products]);
+    if (!user?.token) {
+      setProducts([]);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setProductsLoading(true);
+    setProductsError("");
+
+    apiRequest("/api/products", { token: user.token })
+      .then((result) => {
+        if (!cancelled) setProducts(result.data);
+      })
+      .catch((error) => {
+        if (!cancelled) setProductsError(error.message);
+      })
+      .finally(() => {
+        if (!cancelled) setProductsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.token]);
 
   const logout = () => setUser(null);
 
@@ -49,7 +65,7 @@ function App() {
       <main className="main-content">
         <Routes>
           <Route path="/" element={<Dashboard products={products} user={user} />} />
-          <Route path="/products" element={<Products products={products} setProducts={setProducts} />} />
+          <Route path="/products" element={<Products products={products} setProducts={setProducts} user={user} loading={productsLoading} loadError={productsError} />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/reports" element={<Reports products={products} />} />
           <Route path="/settings" element={<Settings user={user} onLogout={logout} />} />

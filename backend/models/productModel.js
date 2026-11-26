@@ -2,6 +2,12 @@ import mongoose from "mongoose";
 
 const productSchema = new mongoose.Schema({
 
+    owner: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true
+    },
     productName: {
         type: String,
         required: [true, "Please enter product name"],
@@ -19,6 +25,16 @@ const productSchema = new mongoose.Schema({
     quantity: {
         type: Number,
         required: [true, "Please enter product quantity"],
+        min: 0
+    },
+    sku: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    color: {
+        type: String,
+        default: "violet"
     }
 
 },{

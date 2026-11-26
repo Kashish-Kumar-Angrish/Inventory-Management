@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Icon from "../component/Icon";
+import { apiRequest } from "../api";
 
 const categories = ["All categories", "electronics", "grocery", "clothing", "stationery"];
 const money = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
@@ -19,8 +20,6 @@ function ProductModal({ product, onClose, onSave }) {
     }
 
     onSave({
-      ...(product || {}),
-      id: product?.id || Date.now(),
       productName: String(formData.get("productName")).trim(),
       category: formData.get("category"),
       price,
@@ -49,13 +48,14 @@ function ProductModal({ product, onClose, onSave }) {
   );
 }
 
-function Products({ products, setProducts }) {
+function Products({ products, setProducts, user, loading, loadError }) {
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [category, setCategory] = useState("All categories");
   const [stockFilter, setStockFilter] = useState("All products");
   const [modalProduct, setModalProduct] = useState(undefined);
   const [modalOpen, setModalOpen] = useState(false);
+  const [error, setError] = useState("");
 
   const filteredProducts = useMemo(() => products.filter((product) => {
     const searchMatch = `${product.productName} ${product.sku} ${product.category}`.toLowerCase().includes(search.toLowerCase());
@@ -64,12 +64,39 @@ function Products({ products, setProducts }) {
     return searchMatch && categoryMatch && stockMatch;
   }), [category, products, search, stockFilter]);
 
-  function saveProduct(product) {
-    setProducts((current) => product.id && current.some((item) => item.id === product.id)
-      ? current.map((item) => item.id === product.id ? product : item)
-      : [product, ...current]);
-    setModalOpen(false);
-    setModalProduct(undefined);
+  async function saveProduct(product) {
+    setError("");
+    const productId = modalProduct?._id || modalProduct?.id;
+    try {
+      const result = await apiRequest(
+        productId ? `/api/products/${productId}` : "/api/products",
+        {
+          method: productId ? "PUT" : "POST",
+          token: user.token,
+          body: JSON.stringify(product),
+        },
+      );
+      setProducts((current) => productId
+        ? current.map((item) => (item._id || item.id) === productId ? result.data : item)
+        : [result.data, ...current]);
+      setModalOpen(false);
+      setModalProduct(undefined);
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  async function removeProduct(product) {
+    setError("");
+    try {
+      await apiRequest(`/api/products/${product._id || product.id}`, {
+        method: "DELETE",
+        token: user.token,
+      });
+      setProducts((current) => current.filter((item) => (item._id || item.id) !== (product._id || product.id)));
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   }
 
   function exportProducts() {
@@ -102,6 +129,7 @@ function Products({ products, setProducts }) {
 
       <section className="panel product-table-panel">
         <div className="panel-heading product-panel-heading"><div><h2>All products <span className="heading-count">{products.length}</span></h2><p>Manage your products and stock levels.</p></div></div>
+        {(error || loadError) && <div className="form-error" role="alert">{error || loadError}</div>}
         <div className="product-toolbar">
           <label className="table-search"><Icon name="search" size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products..." aria-label="Search products" /><kbd>⌘ F</kbd></label>
           <div className="toolbar-filters">
@@ -113,18 +141,19 @@ function Products({ products, setProducts }) {
           <table className="data-table products-table">
             <thead><tr><th>PRODUCT</th><th>SKU</th><th>CATEGORY</th><th>PRICE</th><th>IN STOCK</th><th>STATUS</th><th aria-label="Actions" /></tr></thead>
             <tbody>{filteredProducts.map((product) => (
-              <tr key={product.id}>
+              <tr key={product._id || product.id}>
                 <td><span className="product-name-cell"><i className={`product-thumb thumb-${product.color || "violet"}`}><Icon name="box" size={19} /></i><strong>{product.productName}</strong></span></td>
                 <td className="sku-cell">{product.sku}</td>
                 <td><span className="category-tag">{product.category}</span></td>
                 <td className="amount-cell">{money(product.price)}</td>
                 <td className="quantity-cell">{product.quantity} <span>units</span></td>
                 <td><span className={`status-pill ${product.quantity === 0 ? "status-out" : product.quantity <= 10 ? "status-low" : "status-instock"}`}><i />{product.quantity === 0 ? "Out of stock" : product.quantity <= 10 ? "Low stock" : "In stock"}</span></td>
-                <td><div className="row-actions"><button className="icon-button table-action" type="button" aria-label={`Edit ${product.productName}`} onClick={() => { setModalProduct(product); setModalOpen(true); }}><Icon name="edit" size={16} /></button><button className="icon-button table-action remove-action" type="button" aria-label={`Remove ${product.productName}`} onClick={() => setProducts((current) => current.filter((item) => item.id !== product.id))}><Icon name="close" size={17} /></button></div></td>
+                <td><div className="row-actions"><button className="icon-button table-action" type="button" aria-label={`Edit ${product.productName}`} onClick={() => { setModalProduct(product); setModalOpen(true); }}><Icon name="edit" size={16} /></button><button className="icon-button table-action remove-action" type="button" aria-label={`Remove ${product.productName}`} onClick={() => removeProduct(product)}><Icon name="close" size={17} /></button></div></td>
               </tr>
             ))}</tbody>
           </table>
-          {filteredProducts.length === 0 && <div className="empty-state"><span className="empty-icon"><Icon name="search" size={21} /></span><strong>No products found</strong><p>Try changing your search or filters.</p></div>}
+          {loading && <div className="empty-state"><strong>Loading products...</strong></div>}
+          {!loading && filteredProducts.length === 0 && <div className="empty-state"><span className="empty-icon"><Icon name="search" size={21} /></span><strong>No products found</strong><p>Try changing your search or filters.</p></div>}
         </div>
         <div className="table-pagination"><span>Showing <strong>{filteredProducts.length ? 1 : 0}–{filteredProducts.length}</strong> of <strong>{filteredProducts.length}</strong> products</span><div><button type="button" className="button button-secondary button-small" disabled>Previous</button><button type="button" className="button button-secondary button-small" disabled>Next</button></div></div>
       </section>
