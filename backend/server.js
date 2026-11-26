@@ -6,8 +6,6 @@ import userRouter from './routes/userRoute.js';
 
 const app = express();
 
-connectDB();
-
 //middleware
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
@@ -22,6 +20,16 @@ app.get('/', (req, res) => {
 
 const port = process.env.PORT || 4000;
 
-app.listen(port, () => {
-    console.log(`Server is running on port ${port}`);
-});
+const startServer = async () => {
+    try {
+        await connectDB();
+        app.listen(port, () => {
+            console.log(`Server is running on port ${port}`);
+        });
+    } catch (error) {
+        console.error('Failed to connect to MongoDB. Server was not started:', error);
+        process.exitCode = 1;
+    }
+};
+
+startServer();
