@@ -46,9 +46,16 @@ const registerUser = async (req, res) => {
             });
         }
 
+        if (password.toLowerCase() === normalizedEmail) {
+            return res.status(400).json({
+                status: false,
+                message: "Password must be different from your email address"
+            });
+        }
+
         const existingUser = await userModel.findOne({ email: normalizedEmail });
         if (existingUser) {
-            return res.status(400).json({
+            return res.status(409).json({
                 status: false,
                 message: "User already exists"
             })
@@ -77,6 +84,13 @@ const registerUser = async (req, res) => {
 
     }
     catch (err) {
+        if (err?.code === 11000 && (err.keyPattern?.email || err.keyValue?.email)) {
+            return res.status(409).json({
+                status: false,
+                message: "An account with this email already exists"
+            });
+        }
+
         console.error(err);
         res.status(500).json({ success: false, message: "Internal server error" });
     }

@@ -90,9 +90,11 @@ Create `backend/.env` with:
 ```env
 PORT=4000
 MONGO_URI=mongodb://localhost:27017/inventory_management
-JWT_SECRET=replace_with_a_long_random_secret
+JWT_SECRET=<a-long-random-secret>
 FRONTEND_URI=http://localhost:5173
 ```
+
+The backend loads this file whether you start it from the `backend` directory or the project root. Generate a secret in PowerShell with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and use the output as `JWT_SECRET`. The server will not start if this value is missing.
 
 `FRONTEND_URI` is the CORS allowlist. Separate multiple origins with commas. Local Vite origins on ports 5173 are allowed automatically for development.
 

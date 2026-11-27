@@ -17,6 +17,7 @@ function AuthPage({ onAuthenticated }) {
 
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get("email") || "").trim().toLowerCase();
+    const password = String(formData.get("password") || "");
     const name = isRegister ? String(formData.get("name") || "").trim() : "";
 
     if (isRegister) {
@@ -33,9 +34,15 @@ function AuthPage({ onAuthenticated }) {
       }
     }
 
+    if (isRegister && password.toLowerCase() === email) {
+      setError("Your password must be different from your email address.");
+      setIsSubmitting(false);
+      return;
+    }
+
     const payload = {
       email,
-      password: String(formData.get("password") || ""),
+      password,
     };
     if (isRegister) payload.name = name;
 

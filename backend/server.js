@@ -1,10 +1,16 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import connectDB from './config/db.js';
 import userRouter from './routes/userRoute.js';
 import productRouter from './routes/productRoute.js';
 
+dotenv.config({ path: fileURLToPath(new URL('./.env', import.meta.url)) });
+
+if (!process.env.JWT_SECRET?.trim()) {
+  throw new Error('JWT_SECRET is required. Add a non-empty JWT_SECRET to backend/.env before starting the server.');
+}
 
 const app = express();
 
