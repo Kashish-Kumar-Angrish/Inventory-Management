@@ -40,6 +40,18 @@ function AuthPage({ onAuthenticated }) {
       return;
     }
 
+    if (isRegister && !/[A-Z]/.test(password)) {
+      setError("Your password must include at least one uppercase letter.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (isRegister && !/[^A-Za-z0-9]/.test(password)) {
+      setError("Your password must include at least one special character.");
+      setIsSubmitting(false);
+      return;
+    }
+
     const payload = {
       email,
       password,

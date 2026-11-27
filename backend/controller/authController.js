@@ -53,6 +53,20 @@ const registerUser = async (req, res) => {
             });
         }
 
+        if (!/[A-Z]/.test(password)) {
+            return res.status(400).json({
+                status: false,
+                message: "Password must include at least one uppercase letter"
+            });
+        }
+
+        if (!/[^A-Za-z0-9]/.test(password)) {
+            return res.status(400).json({
+                status: false,
+                message: "Password must include at least one special character"
+            });
+        }
+
         const existingUser = await userModel.findOne({ email: normalizedEmail });
         if (existingUser) {
             return res.status(409).json({
