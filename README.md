@@ -1,156 +1,164 @@
-# Stockroom Inventory Management
+# Stockroom — Inventory Management
 
-Stockroom is a full-stack inventory management application for authentication and product management. The React frontend provides an inventory dashboard and catalog interface, while the Express and MongoDB backend provides user accounts and owner-scoped product CRUD.
+Stockroom is a full-stack inventory management application with user authentication and owner-scoped product management. The React frontend provides a dashboard, catalog tools, reports, and account settings; the Express and MongoDB backend stores users and products.
 
-## Features
+## Overview
 
-- User registration and login with bcrypt password hashing
-- JWT authentication with five-day token expiry
-- Sign-out and local browser session persistence
-- Create, view, edit, search, filter, export, and delete products
-- User-specific products; each product is associated with its authenticated owner
-- Inventory summaries for stock units, low-stock items, and inventory value
-- Dashboard, products, orders, reports, and settings interface
-- Responsive navigation and product-management dialog
-- CSV export for the currently filtered product list
+- Register and sign in with hashed passwords and JWT authentication.
+- Create, search, filter, edit, delete, and export products.
+- Track stock quantity, low-stock products, and inventory value.
+- View dashboard and report summaries.
+- Keep product data separate for each signed-in account.
+- Run the catalog sample at `/part-1` without an account.
+
+## Demo Routes
+
+| Route | Description |
+| --- | --- |
+| `/` | Dashboard |
+| `/products` | Product catalog and CRUD |
+| `/orders` | Orders demo |
+| `/reports` | Inventory reports |
+| `/settings` | Account and session settings |
+| `/part-1` | Standalone catalog sample |
+
+The authenticated frontend stores the active account and JWT in browser local storage under `stockroom-user`.
 
 ## Technology Stack
 
-### Frontend
-
-- React 19
-- Vite 8
-- React Router 7
-- Tailwind CSS 4
-- Custom CSS
-- Native Fetch API
-
-### Backend
-
-- Node.js with ES modules
-- Express 5
-- MongoDB with Mongoose 9
-- JSON Web Tokens
-- bcryptjs
-- CORS
-- dotenv
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 19, Vite 8, React Router 7, Tailwind CSS 4, Custom CSS |
+| Backend | Node.js ES modules, Express 5, Mongoose 9 |
+| Database | MongoDB |
+| Authentication | bcryptjs and JSON Web Tokens |
+| API communication | Fetch API with bearer-token authentication |
 
 ## Project Structure
 
 ```text
-.
-|-- backend/
-|   |-- config/
-|   |   `-- db.js
-|   |-- controller/
-|   |   |-- authController.js
-|   |   `-- productController.js
-|   |-- middleware/
-|   |   `-- authMiddleware.js
-|   |-- models/
-|   |   |-- productModel.js
-|   |   `-- userModel.js
-|   |-- routes/
-|   |   |-- productRoute.js
-|   |   `-- userRoute.js
-|   |-- package.json
-|   `-- server.js
-`-- frontend/
-    |-- public/
-    |-- src/
-    |   |-- component/
-    |   |   |-- Icon.jsx
-    |   |   `-- Navbar.jsx
-    |   |-- pages/
-    |   |   |-- AuthPage.jsx
-    |   |   |-- Dashboard.jsx
-    |   |   |-- Orders.jsx
-    |   |   |-- Products.jsx
-    |   |   |-- Reports.jsx
-    |   |   `-- Settings.jsx
-    |   |-- App.jsx
-    |   |-- api.js
-    |   |-- App.css
-    |   `-- main.jsx
-    |-- index.html
-    |-- package.json
-    `-- vite.config.js
+Inventory-Management/
+├── backend/
+│   ├── config/db.js
+│   ├── controller/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── package.json
+│   └── server.js
+└── frontend/
+    ├── public/
+    ├── src/
+    │   ├── api/
+    │   ├── component/
+    │   ├── context/
+    │   ├── pages/
+    │   ├── App.jsx
+    │   └── main.jsx
+    ├── package.json
+    └── vite.config.js
 ```
 
-## Prerequisites
+## Requirements
 
-- Node.js 20.19+ or 22.12+ (the version required by Vite 8)
+- Node.js `20.19+` or `22.12+`
 - npm
-- MongoDB, either local or hosted
+- MongoDB running locally or a MongoDB connection string
+- Two terminal windows for local development
 
-## Environment Configuration
+## Quick Start
 
-Create `backend/.env` with:
+All commands below use Windows PowerShell and assume the repository root is open.
+
+### 1. Configure the backend
+
+Create `backend/.env`:
 
 ```env
 PORT=4000
 MONGO_URI=mongodb://localhost:27017/inventory_management
-JWT_SECRET=<a-long-random-secret>
+JWT_SECRET=<replace-with-a-long-random-secret>
 FRONTEND_URI=http://localhost:5173
 ```
 
-The backend loads this file whether you start it from the `backend` directory or the project root. Generate a secret in PowerShell with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and use the output as `JWT_SECRET`. The server will not start if this value is missing.
+Generate a JWT secret:
 
-`FRONTEND_URI` is the CORS allowlist. Separate multiple origins with commas. Local Vite origins on ports 5173 are allowed automatically for development.
-
-Create `frontend/.env` for a separately hosted backend:
-
-```env
-VITE_URI=http://localhost:4000
-# VITE_API_URL is also supported and takes precedence.
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-For local development, `VITE_URI` may be omitted because Vite proxies `/api` requests to `http://localhost:4000`.
+`JWT_SECRET` is required. `MONGO_URI` is optional in local development because the backend has a local MongoDB default. `FRONTEND_URI` accepts a comma-separated list of additional allowed origins.
 
-## Installation
-
-Install backend dependencies:
+### 2. Install dependencies
 
 ```powershell
 cd backend
 npm install
-```
 
-Install frontend dependencies:
-
-```powershell
 cd ../frontend
 npm install
+
+cd ..
 ```
 
-## Running the Application
+### 3. Start MongoDB
 
-Start MongoDB, then run the backend from the `backend` directory:
+Start the local MongoDB service or confirm that `MONGO_URI` points to an accessible database.
+
+### 4. Start the backend
 
 ```powershell
+cd backend
 npm start
 ```
 
-The API is available at `http://localhost:4000` by default. The backend health/root endpoint responds with `Hello World!`.
+The API starts at `http://localhost:4000`. Opening `/` should return `Hello World!`.
 
-In another terminal, start the frontend from the `frontend` directory:
+### 5. Start the frontend
+
+In a second terminal:
 
 ```powershell
+cd frontend
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal, normally `http://localhost:5173`.
+Open `http://localhost:5173` unless Vite prints a different URL.
 
-## API Endpoints
+For local development, Vite forwards `/api` requests to `http://localhost:4000`. No frontend environment file is required for this setup.
+
+## Frontend Environment
+
+To use a separately hosted backend, create `frontend/.env`:
+
+```env
+VITE_URI=https://your-api.example.com
+# VITE_API_URL takes precedence when both variables are set.
+```
+
+Restart Vite after changing environment variables.
+
+## Backend Environment
+
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `JWT_SECRET` | Yes | None | Signs and verifies JWTs |
+| `MONGO_URI` | No | `mongodb://localhost:27017/inventory_management` | MongoDB connection string |
+| `PORT` | No | `4000` | Backend listening port |
+| `FRONTEND_URI` | No | Empty | Additional comma-separated CORS origins |
+
+The backend automatically allows `http://localhost:5173` and `http://127.0.0.1:5173` during development.
+
+## API Reference
 
 ### Authentication
 
-| Method | Endpoint | Authentication | Description |
+| Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| POST | `/api/user/register` | None | Create a user account |
-| POST | `/api/user/login` | None | Log in and receive a JWT |
+| POST | `/api/user/register` | None | Register an account |
+| POST | `/api/user/login` | None | Sign in and return a JWT |
 
-Registration and login request bodies:
+Register:
 
 ```json
 {
@@ -160,20 +168,29 @@ Registration and login request bodies:
 }
 ```
 
-The `name` field is only required for registration. Successful authentication returns the user details and a `token`.
+Login:
+
+```json
+{
+  "email": "alex@example.com",
+  "password": "secure-password"
+}
+```
+
+Tokens expire after five days.
 
 ### Products
 
-All product endpoints require `Authorization: Bearer <token>`.
+Send `Authorization: Bearer <token>` with every product request.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| GET | `/api/products` | List products owned by the authenticated user |
+| GET | `/api/products` | List products owned by the account |
 | POST | `/api/products` | Create a product |
-| PUT | `/api/products/:id` | Update a product owned by the authenticated user |
-| DELETE | `/api/products/:id` | Delete a product owned by the authenticated user |
+| PUT | `/api/products/:id` | Update an owned product |
+| DELETE | `/api/products/:id` | Delete an owned product |
 
-Product request body:
+Product body:
 
 ```json
 {
@@ -186,53 +203,50 @@ Product request body:
 }
 ```
 
-Supported categories are `electronics`, `grocery`, `clothing`, and `stationery`. Quantity must be zero or greater.
+Categories: `electronics`, `grocery`, `clothing`, or `stationery`. Quantity must be `0` or greater.
 
-## Frontend Routes
+## Available Commands
 
-| Route | Description |
-| --- | --- |
-| `/` | Inventory dashboard |
-| `/products` | Product catalog and CRUD interface |
-| `/orders` | Order-management demo |
-| `/reports` | Reporting and inventory insights |
-| `/settings` | Account and session settings |
-
-The active user is stored in browser local storage under `stockroom-user` and is removed when the user signs out.
-
-## Current Implementation Notes
-
-- Orders are currently frontend sample data and are not persisted through the backend.
-- Sales and report totals shown on the dashboard and reports pages include static demo values.
-- The settings page has read-only profile fields; backend profile editing is not implemented.
-- Notifications, password reset, and create-order actions are UI placeholders.
-- Product CRUD is connected to MongoDB and is isolated by authenticated user.
-
-## Build and Validation
-
-Create a production frontend build:
+### Frontend
 
 ```powershell
 cd frontend
-npm run build
+npm run dev      # Start the Vite development server
+npm run build    # Create a production build
+npm run preview  # Preview the production build locally
+npm run lint     # Run ESLint
 ```
 
-Run the frontend linter:
+### Backend
 
 ```powershell
-npm run lint
+cd backend
+npm start        # Start the server with nodemon
+npm test         # Placeholder only; no automated tests are configured
 ```
 
-Preview the production build:
+## Implementation Notes
 
-```powershell
-npm run preview
-```
+- Orders are currently frontend demo data and are not stored in MongoDB.
+- Dashboard and report sales totals include static demo values.
+- Settings profile fields are read-only because profile updates are not implemented.
+- Notifications, password reset, and create-order controls are UI placeholders.
+- Product CRUD is persisted and isolated by the authenticated account.
 
-The backend currently has no automated test suite:
+## Troubleshooting
 
-```powershell
-npm test
-```
+### `JWT_SECRET is required`
 
-This command is a placeholder and does not run tests.
+Create `backend/.env` with a non-empty `JWT_SECRET`, then restart the backend.
+
+### MongoDB connection fails
+
+Verify that MongoDB is running and that `MONGO_URI` matches its host and database name.
+
+### Frontend cannot reach the API
+
+For local development, confirm that the backend is running on port `4000` and that `frontend/vite.config.js` proxy settings are unchanged. For a remote backend, set `VITE_URI` or `VITE_API_URL` and restart Vite.
+
+### CORS origin is rejected
+
+Add the frontend origin to `FRONTEND_URI` as a full HTTP or HTTPS URL. Separate multiple origins with commas.
